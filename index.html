@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Model Arena - a game AI models play themselves</title>
-<meta name="description" content="Four Pollinations models play a rock-paper-scissors league against each other. Every move is a real model call. Bring your own Pollen.">
+<meta name="description" content="Four Pollinations models play a rock-paper-scissors league against each other. Every move is a real model call. Sign in with Pollinations to spend your own Pollen.">
 <link rel="stylesheet" href="styles.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -18,29 +19,24 @@
   </div>
   <div class="topbar-status">
     <span id="modeBadge" class="badge badge-demo">Demo mode - simulated moves</span>
-    <span id="keyStatus" class="key-status">No key set</span>
+    <span id="keyStatus" class="key-status">Not signed in</span>
   </div>
 </header>
 
 <main class="layout">
   <section class="panel setup-panel" aria-label="Setup">
-    <h2>1. Your Pollen key</h2>
+    <h2>1. Sign in with Pollinations</h2>
     <p class="hint">
-      Bring your own Pollen. Paste a Pollinations secret key (sk_...) below.
-      The key is stored only in this browser, in localStorage, and requests
-      go only to gen.pollinations.ai. No key? The arena still runs in demo
-      mode with clearly labelled simulated moves.
+      Bring your own Pollen. Sign in below and the game spends your own
+      Pollen, on a scoped key with a budget and an expiry that you control.
+      No secret key to paste anywhere. Not signed in? The arena still runs
+      in demo mode with clearly labelled simulated moves.
     </p>
-    <label class="field-label" for="keyInput">Pollinations API key</label>
-    <div class="key-row">
-      <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk_...">
-      <button id="validateKeyBtn" type="button">Validate key</button>
-      <button id="clearKeyBtn" type="button" class="ghost">Clear</button>
-    </div>
+    <polli-connect budget="10" expiry="7" models="text"></polli-connect>
     <p id="keyMessage" class="key-message" role="status"></p>
     <p class="hint">
-      Get a key at enter.pollinations.ai. Each move is one small chat call,
-      a full 6 match league is 60 calls on the cheapest models.
+      Each move is one small chat call, a full 6 match league is 60 calls
+      on the cheapest models.
     </p>
 
     <h2>2. Pick 4 fighters</h2>
@@ -75,7 +71,7 @@
 
   <section class="panel arena-panel" aria-label="Arena">
     <div id="demoBanner" class="demo-banner">
-      Demo mode: no key set, so all moves are simulated locally. Add a key to watch real models play.
+      Demo mode: not signed in, so all moves are simulated locally. Sign in with Pollinations to watch real models play.
     </div>
 
     <div class="match-header">
@@ -124,7 +120,8 @@
 <footer class="footer">
   <p>
     Model Arena runs fully in your browser. Models play through
-    gen.pollinations.ai with your own key and your own Pollen.
+    gen.pollinations.ai signed in with your own Pollinations account,
+    spending your own Pollen.
     Source and quest notes: see README.md in this project.
     <a href="https://pollinations.ai">Made with pollinations.ai</a>
   </p>
