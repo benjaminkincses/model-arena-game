@@ -4,11 +4,10 @@
 
   var Core = window.ModelArenaCore;
   var API_BASE = 'https://gen.pollinations.ai';
-  var KEY_STORAGE = 'model-arena-polli-key';
 
   var el = {};
   [
-    'modeBadge', 'keyStatus', 'keyInput', 'validateKeyBtn', 'clearKeyBtn',
+    'modeBadge', 'keyStatus',
     'keyMessage', 'modelPicker', 'customModel', 'pickerMessage',
     'startBtn', 'nextRoundBtn', 'autoBtn', 'resetBtn',
     'demoBanner', 'matchTitle', 'matchScore',
@@ -20,13 +19,19 @@
   var league = null;
   var busy = false;
   var autoPlaying = false;
+  var apiKey = '';
+  var connectEl = null;
 
+  /* The <polli-connect> drop-in owns the key: it runs the Pollinations
+   * sign-in flow and keeps the scoped key in sessionStorage. The app only
+   * reads it from the element's apiKey property. No paste-a-key box, and
+   * no secret key ever lives in this code. */
   function getKey() {
-    return (el.keyInput.value || '').trim();
+    return apiKey;
   }
 
   function isLive() {
-    return getKey().length > 0;
+    return apiKey.length > 0;
   }
 
   function setKeyMessage(text, kind) {
@@ -38,73 +43,56 @@
     if (isLive()) {
       el.modeBadge.textContent = 'Live mode - real model calls';
       el.modeBadge.className = 'badge badge-live';
-      el.keyStatus.textContent = 'Key set (stored in this browser only)';
+      el.keyStatus.textContent = 'Signed in';
       el.demoBanner.textContent = 'Live mode: every move below is a real call to the named model on gen.pollinations.ai, paid with your Pollen.';
       el.demoBanner.className = 'demo-banner live';
     } else {
       el.modeBadge.textContent = 'Demo mode - simulated moves';
       el.modeBadge.className = 'badge badge-demo';
-      el.keyStatus.textContent = 'No key set';
-      el.demoBanner.textContent = 'Demo mode: no key set, so all moves are simulated locally. Add a key to watch real models play.';
+      el.keyStatus.textContent = 'Not signed in';
+      el.demoBanner.textContent = 'Demo mode: not signed in, so all moves are simulated locally. Sign in with Pollinations to watch real models play.';
       el.demoBanner.className = 'demo-banner';
     }
   }
 
-  /* ---------------- key handling ---------------- */
+  /* ---------------- sign-in ---------------- */
 
-  function initKey() {
-    try {
-      var saved = localStorage.getItem(KEY_STORAGE);
-      if (saved) el.keyInput.value = saved;
-    } catch (e) { /* localStorage unavailable */ }
-    el.keyInput.addEventListener('input', function () {
-      try {
-        if (getKey()) localStorage.setItem(KEY_STORAGE, getKey());
-        else localStorage.removeItem(KEY_STORAGE);
-      } catch (e) { /* ignore */ }
-      setKeyMessage('');
-      refreshMode();
-    });
-    el.clearKeyBtn.addEventListener('click', function () {
-      el.keyInput.value = '';
-      try { localStorage.removeItem(KEY_STORAGE); } catch (e) { /* ignore */ }
-      setKeyMessage('Key cleared from this browser.');
-      refreshMode();
-    });
-    el.validateKeyBtn.addEventListener('click', validateKey);
-    refreshMode();
-  }
-
-  function validateKey() {
-    var key = getKey();
-    if (!key) {
-      setKeyMessage('Paste a key first, or just play in demo mode.', 'err');
-      return;
-    }
-    if (key.indexOf('sk_') !== 0 && key.indexOf('pk_') !== 0) {
-      setKeyMessage('That does not look like a Pollinations key. Keys start with sk_ or pk_.', 'err');
-      return;
-    }
-    setKeyMessage('Checking key against gen.pollinations.ai ...');
+  function checkBalance() {
+    if (!apiKey) return;
     fetch(API_BASE + '/account/balance', {
-      headers: { Authorization: 'Bearer ' + key }
+      headers: { Authorization: 'Bearer ' + apiKey }
     }).then(function (res) {
       if (res.status === 200) {
         return res.json().then(function (data) {
           var balance = data && data.accountBalance ? data.accountBalance.total : data.balance;
-          setKeyMessage('Key works. Account balance: ' + balance + ' Pollen.', 'ok');
-          refreshMode();
+          setKeyMessage('Signed in. Account balance: ' + balance + ' Pollen.', 'ok');
         });
       }
-      if (res.status === 401 || res.status === 403) {
-        setKeyMessage('Key rejected by gen.pollinations.ai (HTTP ' + res.status + '). Check the key and try again.', 'err');
-        return null;
-      }
-      setKeyMessage('Unexpected reply (HTTP ' + res.status + '). The key may still work for model calls.', 'err');
+      setKeyMessage('Signed in.', 'ok');
       return null;
     }).catch(function () {
-      setKeyMessage('Could not reach gen.pollinations.ai. Check your connection.', 'err');
+      setKeyMessage('Signed in.', 'ok');
     });
+  }
+
+  function syncFromConnect() {
+    var key = connectEl && connectEl.apiKey ? connectEl.apiKey : '';
+    if (key === apiKey) return;
+    var wasLive = isLive();
+    apiKey = key;
+    if (apiKey) checkBalance();
+    else setKeyMessage('');
+    if (wasLive !== isLive()) refreshMode();
+  }
+
+  function initConnect() {
+    connectEl = document.querySelector('polli-connect');
+    /* Drop any key the old paste-a-key box stored in this browser. */
+    try { localStorage.removeItem('model-arena-polli-key'); } catch (e) { /* ignore */ }
+    if (connectEl) connectEl.addEventListener('change', syncFromConnect);
+    window.addEventListener('load', syncFromConnect);
+    syncFromConnect();
+    refreshMode();
   }
 
   /* ---------------- model picker ---------------- */
@@ -195,7 +183,7 @@
       var demoParsed = {
         ok: true,
         move: Core.demoMove(opponentHistoryMoves),
-        reasoning: 'Simulated move. No key was used.',
+        reasoning: 'Simulated move. Not signed in.',
         confidence: Core.demoConfidence(opponentHistoryMoves),
         attemptsUsed: 1,
         forfeited: false,
@@ -538,7 +526,7 @@
   el.autoBtn.addEventListener('click', autoPlay);
   el.resetBtn.addEventListener('click', resetLeague);
 
-  initKey();
+  initConnect();
   initPicker();
   refreshControls();
 })();
