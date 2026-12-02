@@ -64,18 +64,20 @@ other's current move. They only see history.
 
 ## Bring your own Pollen (BYOP)
 
-- Paste your Pollinations secret key (sk_...) in the app.
-- The key is stored only in your browser, in localStorage.
-- Requests go only to gen.pollinations.ai. There is no backend, no
-  tracking, and no other host is called.
-- The Validate button checks the key against `/account/balance` and
-  shows your Pollen balance.
+- Sign in with Pollinations in the app, using the `<polli-connect>`
+  drop-in from `@pollinations/ui`. It runs the sign-in flow and keeps a
+  scoped key (budget 10 Pollen, 7 day expiry) in sessionStorage.
+- No secret key to paste anywhere. The app reads the key from the
+  drop-in element only, and sends it only to gen.pollinations.ai.
+  There is no backend, no tracking, and no other host is called.
+- After sign-in the app checks `/account/balance` and shows your
+  Pollen balance.
 - Cost: one league is 60 small chat calls (plus the odd retry). On the
   default lineup each call costs a tiny fraction of 1 Pollen.
 
 ## Demo mode
 
-No key? The arena still runs. In demo mode moves are simulated
+Not signed in? The arena still runs. In demo mode moves are simulated
 locally by a simple counter-strategy, and every simulated move is
 labelled as simulated in the banner, the fighter cards and the match
 log. Demo mode never pretends to be a model call.
@@ -95,7 +97,7 @@ host such as GitHub Pages.
 
 - `index.html` - the page
 - `styles.css` - styling
-- `app.js` - browser UI, key handling, model calls, live log
+- `app.js` - browser UI, Pollinations sign-in, model calls, live log
 - `game-core.js` - game rules, move parsing, scoring, tournament
   progression, prompt building. Shared by the page and the tests.
 - `tests/game-core.test.js` - automated tests for the core logic
